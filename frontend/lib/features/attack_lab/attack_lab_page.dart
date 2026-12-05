@@ -7,6 +7,7 @@ import '../../core/models/api_models.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/lab_widgets.dart';
+import 'brute_force_replay.dart';
 
 class _Scenario {
   const _Scenario(this.key, this.title, this.detail, this.color);
@@ -62,17 +63,12 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           _resultKey = GlobalKey();
           _result = result;
         });
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          final target = _resultKey.currentContext;
-          if (mounted && target != null) {
-            Scrollable.ensureVisible(
-              target,
-              duration: const Duration(milliseconds: 500),
-              curve: Curves.easeOutCubic,
-              alignment: .02,
-            );
-          }
-        });
+        if (scenario == 'brute_force' &&
+            !MediaQuery.disableAnimationsOf(context)) {
+          showBruteForceReplay(context, result).then((_) => _scrollToResult());
+        } else {
+          _scrollToResult();
+        }
       }
       ref.invalidate(dashboardProvider);
       ref.invalidate(historyProvider);
@@ -86,6 +82,21 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
     } finally {
       if (mounted) setState(() => _running = null);
     }
+  }
+
+  void _scrollToResult() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final target = _resultKey.currentContext;
+      if (mounted && target != null) {
+        Scrollable.ensureVisible(
+          target,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeOutCubic,
+          alignment: .02,
+        );
+      }
+    });
   }
 
   @override
@@ -102,11 +113,7 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           child: Row(
             children: [
-              const Icon(
-                Icons.info_outline,
-                size: 18,
-                color: LabColors.muted,
-              ),
+              const Icon(Icons.info_outline, size: 18, color: LabColors.muted),
               const SizedBox(width: 12),
               const Expanded(
                 child: Text(
@@ -200,10 +207,7 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
             Container(
               width: 6,
               height: 6,
-              decoration: BoxDecoration(
-                color: s.color,
-                shape: BoxShape.circle,
-              ),
+              decoration: BoxDecoration(color: s.color, shape: BoxShape.circle),
             ),
             const SizedBox(width: 8),
             SectionLabel('Scenario 0${index + 1}'),
@@ -277,6 +281,14 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           idLabel: 'Comparison ${c.id}',
           accent: accent,
         ),
+        if (c.scenario == 'brute_force') ...[
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: () => showBruteForceReplay(context, c),
+            icon: const Icon(Icons.replay, size: 18),
+            label: const Text('Watch attack replay'),
+          ),
+        ],
         const SizedBox(height: 16),
         LayoutBuilder(
           builder: (context, box) {
