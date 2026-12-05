@@ -1,0 +1,44 @@
+# Flutter and Dart
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/coverage/
+**/pubspec_overrides.yaml
+
+# Node / NestJS
+**/node_modules/
+backend/dist/
+backend/.nest/
+backend/coverage/
+backend/.turbo/
+
+# Local databases and SQLite sidecars
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.db-journal
+**/*.sqlite-journal
+**/*.db-wal
+**/*.db-shm
+**/*.sqlite-wal
+**/*.sqlite-shm
+
+# Environment secrets and local configuration
+**/.env
+**/.env.*
+!**/.env.example
+**/local.properties
+
+# IDE and OS files
+**/.idea/
+**/.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+*.log
+**/*.tsbuildinfo
+
+# Generated AI context dumps
+artifacts/
