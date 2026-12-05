@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-
+import 'suspicious_login_replay.dart';
 import '../../core/api/api_client.dart';
 import '../../core/models/api_models.dart';
 import '../../core/state/providers.dart';
@@ -63,9 +63,12 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           _resultKey = GlobalKey();
           _result = result;
         });
-        if (scenario == 'brute_force' &&
-            !MediaQuery.disableAnimationsOf(context)) {
-          showBruteForceReplay(context, result).then((_) => _scrollToResult());
+              if (!MediaQuery.disableAnimationsOf(context) &&
+            (scenario == 'brute_force' || scenario == 'suspicious_login')) {
+          final replay = scenario == 'brute_force'
+              ? showBruteForceReplay(context, result)
+              : showSuspiciousLoginReplay(context, result);
+          replay.then((_) => _scrollToResult());
         } else {
           _scrollToResult();
         }
@@ -281,10 +284,13 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           idLabel: 'Comparison ${c.id}',
           accent: accent,
         ),
-        if (c.scenario == 'brute_force') ...[
+                if (c.scenario == 'brute_force' ||
+            c.scenario == 'suspicious_login') ...[
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => showBruteForceReplay(context, c),
+            onPressed: () => c.scenario == 'brute_force'
+                ? showBruteForceReplay(context, c)
+                : showSuspiciousLoginReplay(context, c),
             icon: const Icon(Icons.replay, size: 18),
             label: const Text('Watch attack replay'),
           ),
