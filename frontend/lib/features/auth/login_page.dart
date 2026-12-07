@@ -197,14 +197,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       const Text(
-        'Demo accounts',
+        'Demo account',
         style: TextStyle(color: LabColors.muted, fontSize: 13),
       ),
       const SizedBox(height: 10),
       Wrap(
         spacing: 8,
         runSpacing: 8,
-        children: [_demoChip('lab.admin'), _demoChip('lab.user')],
+        children: [_demoChip('lab.admin')],
       ),
       const SizedBox(height: 12),
       const Text(

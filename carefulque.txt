@@ -1,0 +1,264 @@
+LoginLab - Likely Teacher Questions and Suggested Answers
+==========================================================
+
+These answers describe the current project implementation. Keep the answers
+short during a presentation, then add details if the teacher asks follow-up
+questions.
+
+SYSTEM AND ARCHITECTURE
+----------------------
+
+1. Q: What is LoginLab?
+   A: LoginLab is a local educational application that demonstrates login
+      security controls and compares their effects on fictional attack
+      scenarios. It is not a production identity system.
+
+2. Q: What security problem does the project demonstrate?
+   A: It demonstrates repeated password guessing, credential reuse, and
+      suspicious sign-ins, then shows how rate limiting, account lockout, and
+      a simulated step-up challenge affect those attempts.
+
+3. Q: What are the main parts of the application?
+   A: Flutter Web is the user interface. A NestJS REST API handles
+      authentication, validation, security policy, simulations, and
+      persistence. SQLite stores local application data.
+
+4. Q: Which part is trusted to enforce security rules?
+   A: The backend. Frontend controls let a user configure settings, but the
+      backend validates and enforces them. A user can modify browser code, so
+      frontend-only checks are not a security boundary.
+
+5. Q: Why use a REST API between Flutter and NestJS?
+   A: It gives the frontend a clear interface to backend-owned behavior and
+      data. The UI can request authentication, settings, events, and
+      simulation results without directly accessing the database.
+
+6. Q: What technologies does the project use?
+   A: Flutter and Dart on the frontend; NestJS and TypeScript on the backend;
+      SQLite with TypeORM for local persistence; bcryptjs for password
+      hashing; and JWTs for authenticated API requests.
+
+7. Q: What data is stored in SQLite?
+   A: User profiles and password hashes, security settings, real security
+      events, and simulation comparisons, runs, attempts, and results.
+
+8. Q: Where is the database stored?
+   A: By default it is `backend/data/loginlab.sqlite`. The `DATABASE_PATH`
+      environment setting can point to another local path.
+
+AUTHENTICATION AND PASSWORD SAFETY
+----------------------------------
+
+9. Q: How does a login work?
+   A: The client posts a username and password to `/api/auth/login`. The
+      backend validates the input, checks configured protections, compares
+      the password with the stored hash, records a generic outcome, and issues
+      a JWT after successful authentication.
+
+10. Q: Are passwords stored as plain text?
+    A: No. The backend stores bcrypt password hashes. It compares a submitted
+       password to the hash and does not need to decrypt or store the original
+       password.
+
+11. Q: Why hash passwords instead of encrypting them?
+    A: Login only needs to check whether a submitted password matches. A
+       one-way password hash supports that check without keeping a reversible
+       copy of the password.
+
+12. Q: What is bcrypt and why use it?
+    A: bcrypt is a password-hashing algorithm designed to make each password
+       check computationally costly. The local demo seeder uses bcrypt cost
+       12; production cost settings should be reviewed for the deployment
+       hardware and current security guidance.
+
+13. Q: Does bcrypt use a salt?
+    A: Yes. bcrypt stores a salt and work factor as part of each hash, so
+       identical passwords do not normally produce identical stored hashes.
+
+14. Q: Does the backend log submitted passwords?
+    A: No. Authentication events store usernames and generic outcomes or
+       reasons, not submitted password values.
+
+15. Q: Can an API response expose a password hash?
+    A: The public user response contains only the user's ID, username, and
+       display name. Password hashes are not included in response DTOs.
+
+16. Q: Can the login response reveal whether a username exists?
+    A: Unknown usernames and incorrect passwords return the same generic
+       "Invalid username or password" response. This reduces username
+       enumeration through the login message.
+
+17. Q: Does the API normalize usernames?
+    A: Yes. The login DTO trims whitespace and converts the username to
+       lowercase before validation and lookup. Passwords are not trimmed or
+       case-normalized.
+
+18. Q: What input validation is applied?
+    A: DTOs validate types, lengths, and allowed numeric ranges. The global
+       NestJS validation pipe transforms known fields, removes no unknown
+       input silently, and rejects unrecognized fields.
+
+19. Q: What is a JWT used for?
+    A: After login, the server signs a JSON Web Token with the user's ID and
+       username claims. The client sends it as a Bearer token on protected
+       requests, and the backend verifies its signature and expiry.
+
+20. Q: Where is the JWT signing secret kept?
+    A: It is read from the backend environment as `JWT_SECRET`. Startup
+       requires a private value of at least 32 characters. A real secret
+       should not be committed to source control.
+
+21. Q: Where does the browser store the JWT?
+    A: In memory only. It is cleared on page reload and when a protected
+       request returns HTTP 401, so the user must sign in again.
+
+22. Q: How are protected API routes guarded?
+    A: A NestJS JWT guard reads the Bearer token, verifies its signature and
+       expiry, checks required claims, and rejects missing or invalid tokens.
+
+LOGIN DEFENSES AND DATA HANDLING
+-------------------------------
+
+23. Q: What is rate limiting?
+    A: Rate limiting restricts how many login requests a source can make in
+       a time window. It helps slow automated guessing and can return HTTP
+       429 when the configured request limit is exceeded.
+
+24. Q: What are the default rate-limit settings?
+    A: The defaults are 10 requests per 60 seconds. The limiter uses the
+       direct client IP and keeps request timestamps in a process-local map.
+
+25. Q: What is a limitation of the real login rate limiter?
+    A: Its counters are held in process memory. They reset when the backend
+       restarts and are not shared between multiple backend instances, so it
+       is suitable for this local single-process demo, not a distributed
+       production deployment.
+
+26. Q: How does account lockout work?
+    A: When enabled, consecutive failed real logins increase a user's failure
+       count. At the configured threshold the backend stores a lock expiry;
+       attempts during an active lock are rejected with HTTP 423.
+
+27. Q: What are the default lockout settings?
+    A: The defaults are five consecutive failed attempts and a 15-minute
+       lockout. The values can be changed within the DTO's validated bounds.
+
+28. Q: What happens after a successful login?
+    A: The backend clears the user's consecutive failure count and lock
+       expiry, then records a successful login event and issues a token.
+
+29. Q: Why must security settings be enforced by the backend?
+    A: Browser code is under the user's control and can be changed or
+       bypassed. The backend reads the saved settings while processing login
+       requests and protected simulation runs.
+
+30. Q: How are security settings validated?
+    A: The backend checks booleans and validates integer ranges, such as 1-20
+       failed attempts, 1–1440 lockout minutes, 1–3600 seconds per rate
+       window, and 1–1000 requests per window.
+
+31. Q: What do CORS and Helmet do here?
+    A: CORS allows browser requests only from the configured frontend origin.
+       Helmet sets standard HTTP security headers. Neither replaces
+       authentication, input validation, or HTTPS.
+
+32. Q: Does CORS stop a non-browser client from calling the API?
+    A: No. CORS is enforced by browsers. It controls which web origins may
+       read responses; it is not an API authentication mechanism.
+
+33. Q: What information is written to security events?
+    A: Events capture outcomes such as login success, failure, lockout, and
+       rate-limit blocks, with a username, reason, source, timestamp, and
+       optional IP. Passwords are not included.
+
+34. Q: Does the backend trust proxy-supplied IP headers?
+    A: No. The limiter uses the direct client IP and does not trust forwarded
+       headers. This avoids accepting a caller-controlled forwarded address
+       as the source identity in this local setup.
+
+35. Q: Is the SQLite database encrypted at rest?
+    A: The project uses standard local SQLite and does not add database
+       encryption at rest. File permissions and device security therefore
+       matter. A production system would need an explicit data-at-rest
+       protection and key-management plan.
+
+36. Q: What does the local reset script do to stored data?
+    A: It makes a database backup, clears event and simulation history,
+       resets lockout counters, and restores default security settings. It
+       preserves user accounts and password hashes.
+
+37. Q: Why is automatic schema synchronization disabled in production?
+    A: Automatic synchronization can make uncontrolled schema changes. It is
+       enabled only for development; a production deployment would need
+       reviewed database migrations.
+
+SIMULATION AND MONITORING
+-------------------------
+
+38. Q: What attack scenarios can be simulated?
+    A: The project includes brute-force guessing, credential stuffing, and a
+       suspicious-login scenario.
+
+39. Q: What is the baseline-versus-protected comparison?
+    A: The baseline run disables the simulated protections. The protected
+       run uses a copy of the currently saved security settings. Their
+       outcomes can then be compared.
+
+40. Q: Do simulations send attacks to real accounts or external systems?
+    A: No. They use fixed fictional data and run locally. They do not send
+       network traffic to attack targets or contact external services.
+
+41. Q: Can a simulation change a real user's lockout state?
+    A: No. Each simulation run creates fresh in-memory policy state and does
+       not call the authentication service or read or update real user rows.
+
+42. Q: How are simulated passwords protected in stored results?
+    A: Results store a fixed masked display value, not the fixture password.
+       Simulation events are marked as simulated and do not store plaintext
+       credentials or simulation IP addresses.
+
+43. Q: Is the suspicious-login challenge real multi-factor authentication?
+    A: No. It is a simulated step-up result that marks the login as
+       challenged and unapproved. It does not verify a second factor or
+       establish a user's identity.
+
+44. Q: Why save a settings snapshot with each simulation run?
+    A: It records which protections and thresholds were used for that run.
+       Later settings changes therefore do not rewrite the meaning of old
+       results.
+
+45. Q: How does the application distinguish real and simulated events?
+    A: Real login and defense events are marked as non-simulation events.
+       Simulation events use event type `simulation`, set `isSimulation` to
+       true, and include a scenario/mode source label and comparison ID.
+
+46. Q: Where do dashboard numbers and charts come from?
+    A: They come from database aggregates returned by the backend. The
+       frontend displays those values and an empty state when there is no
+       data; it does not invent statistics.
+
+47. Q: What does "deterministic simulation" mean?
+    A: Each scenario uses fixed fictional attempts and independent policy
+       state, so the same scenario and settings produce predictable security
+       outcomes. Timestamps can differ between runs.
+
+LIMITATIONS AND RESPONSIBLE USE
+------------------------------
+
+48. Q: What HTTP responses represent common login outcomes?
+    A: Successful login returns HTTP 201. Invalid credentials return HTTP
+       401, active account lockout returns HTTP 423, and an exceeded request
+       limit returns HTTP 429.
+
+49. Q: What are important limitations of LoginLab?
+    A: It is a local classroom project. It lacks distributed rate limiting,
+       production migrations, account recovery, operational monitoring, and
+       multi-instance deployment support. Its suspicious-login challenge is
+       not real MFA, and local demo credentials must not be reused elsewhere.
+
+50. Q: What would you improve before using this design in production?
+    A: I would add HTTPS deployment, reviewed schema migrations, distributed
+       rate limiting, a secure secret-management process, database backup and
+       encryption plans, account recovery, monitoring and alerting, and a
+       real MFA flow. I would also replace public demo credentials and review
+       the design with a security assessment.

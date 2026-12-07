@@ -14,15 +14,31 @@ void main() {
     expect(find.text('Enter your password'), findsWidgets);
   });
 
-  testWidgets('demo account action fills only the username', (tester) async {
+  testWidgets('only the verified demo account is offered', (tester) async {
     await tester.pumpWidget(
       const ProviderScope(child: MaterialApp(home: LoginPage())),
     );
-    final accountButton = find.text('Fill username').first;
+    expect(find.text('lab.admin'), findsOneWidget);
+    expect(find.text('lab.user'), findsNothing);
+    final accountButton = find.text('lab.admin');
     await tester.ensureVisible(accountButton);
     await tester.tap(accountButton);
     await tester.pump();
-    expect(find.text('lab.admin'), findsWidgets);
-    expect(find.text('Fill username'), findsNWidgets(2));
+    expect(
+      tester
+          .widgetList<TextFormField>(find.byType(TextFormField))
+          .first
+          .controller
+          ?.text,
+      'lab.admin',
+    );
+    expect(
+      tester
+          .widgetList<TextFormField>(find.byType(TextFormField))
+          .last
+          .controller
+          ?.text,
+      isEmpty,
+    );
   });
 }

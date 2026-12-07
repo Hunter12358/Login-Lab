@@ -18,14 +18,13 @@ LoginLab is a locally hosted classroom simulator for authentication attacks and 
 
 For manual startup, run `npm run start:dev` from `backend/` and `flutter run -d chrome --web-port 5000` from `frontend/`.
 
-## Demo credentials
+## Demo credential
 
 | Role | Username | Password |
 | --- | --- | --- |
 | Administrator | `lab.admin` | `LabAdmin!2026` |
-| Standard user | `lab.user` | `Welcome123!` |
 
-These are disposable local demonstration accounts. The login screen shows usernames and points to this README for passwords; the Flutter bundle does not include the passwords.
+This is a disposable local demonstration account. The login screen offers this username; the password is documented here and is not embedded in the Flutter bundle. Attack simulations use isolated fictional fixtures and do not require signing in as those fixture users.
 
 ## Sign in and navigate
 

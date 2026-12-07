@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'suspicious_login_replay.dart';
+
 import '../../core/api/api_client.dart';
 import '../../core/models/api_models.dart';
 import '../../core/state/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/lab_widgets.dart';
 import 'brute_force_replay.dart';
+import 'credential_stuffing_replay.dart';
+import 'suspicious_login_replay.dart';
 
 class _Scenario {
   const _Scenario(this.key, this.title, this.detail, this.color);
@@ -49,6 +51,18 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
   String? _failedScenario;
   GlobalKey _resultKey = GlobalKey();
 
+  /// Every scenario now has a full-screen cinematic replay.
+  bool _hasReplay(String scenario) =>
+      scenario == 'brute_force' ||
+      scenario == 'credential_stuffing' ||
+      scenario == 'suspicious_login';
+
+  Future<void> _showReplay(SimulationComparison c) => switch (c.scenario) {
+    'credential_stuffing' => showCredentialStuffingReplay(context, c),
+    'suspicious_login' => showSuspiciousLoginReplay(context, c),
+    _ => showBruteForceReplay(context, c),
+  };
+
   Future<void> _run(String scenario) async {
     setState(() {
       _running = scenario;
@@ -63,12 +77,9 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           _resultKey = GlobalKey();
           _result = result;
         });
-              if (!MediaQuery.disableAnimationsOf(context) &&
-            (scenario == 'brute_force' || scenario == 'suspicious_login')) {
-          final replay = scenario == 'brute_force'
-              ? showBruteForceReplay(context, result)
-              : showSuspiciousLoginReplay(context, result);
-          replay.then((_) => _scrollToResult());
+        if (!MediaQuery.disableAnimationsOf(context) &&
+            _hasReplay(scenario)) {
+          _showReplay(result).then((_) => _scrollToResult());
         } else {
           _scrollToResult();
         }
@@ -284,13 +295,10 @@ class _AttackLabPageState extends ConsumerState<AttackLabPage> {
           idLabel: 'Comparison ${c.id}',
           accent: accent,
         ),
-                if (c.scenario == 'brute_force' ||
-            c.scenario == 'suspicious_login') ...[
+        if (_hasReplay(c.scenario)) ...[
           const SizedBox(height: 12),
           FilledButton.icon(
-            onPressed: () => c.scenario == 'brute_force'
-                ? showBruteForceReplay(context, c)
-                : showSuspiciousLoginReplay(context, c),
+            onPressed: () => _showReplay(c),
             icon: const Icon(Icons.replay, size: 18),
             label: const Text('Watch attack replay'),
           ),

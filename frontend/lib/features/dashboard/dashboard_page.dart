@@ -974,9 +974,9 @@ class _Pulse extends StatelessWidget {
         const SizedBox(height: 8),
         Row(
           children: [
-            Text('OLDER', style: LabText.label(color: LabColors.dim, size: 9)),
-            const Spacer(),
             Text('NEWEST', style: LabText.label(color: LabColors.dim, size: 9)),
+            const Spacer(),
+            Text('OLDER', style: LabText.label(color: LabColors.dim, size: 9)),
           ],
         ),
       ],

@@ -21,14 +21,13 @@ Install Node.js 24 (with npm), Flutter with Web support, and Chrome. From the pr
 
 The script creates `backend/.env`, generates a private JWT secret, enables missing-only demo account seeding, installs backend packages if needed, and checks Flutter packages. It preserves an existing valid secret and never resets an existing account password.
 
-### Demo credentials
+### Demo credential
 
 | Username | Password |
 | --- | --- |
 | `lab.admin` | `LabAdmin!2026` |
-| `lab.user` | `Welcome123!` |
 
-These credentials are disposable and intended for the local development database only.
+This disposable credential is intended for the local development database only. Attack simulations use isolated fictional fixtures and do not require signing in as those fixture users.
 
 ## Start the application
 
